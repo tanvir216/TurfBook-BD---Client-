@@ -1,105 +1,99 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, formatBDT } from "@/lib/api";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { LoadingState, ErrorState } from "@/components/States";
+import { LoadingState } from "@/components/States";
 
-// Which stat cards each role sees. Values come from GET /api/dashboard/stats
-// (real database counts/totals, calculated per role on the server).
-const STAT_CARDS = {
-  admin: [
-    { key: "totalUsers", label: "Total Users", icon: "👥" },
-    { key: "totalTurfs", label: "Total Turfs", icon: "🏟️" },
-    { key: "totalBookings", label: "Total Bookings", icon: "🎟️" },
-    { key: "totalRevenue", label: "Total Revenue", icon: "💰", money: true },
+const MENUS = {
+  player: [
+    { href: "/dashboard", label: "Overview", icon: "📊" },
+    { href: "/dashboard/my-bookings", label: "My Bookings", icon: "🎟️" },
+    { href: "/turfs", label: "Find a Turf", icon: "🏟️" },
   ],
   owner: [
-    { key: "myTurfs", label: "My Turfs", icon: "🏟️" },
-    { key: "totalBookings", label: "Booking Requests", icon: "📥" },
-    { key: "pendingRequests", label: "Pending Approval", icon: "⏳" },
-    { key: "totalRevenue", label: "Total Earnings", icon: "💰", money: true },
+    { href: "/dashboard", label: "Overview", icon: "📊" },
+    { href: "/dashboard/my-turfs", label: "My Turfs", icon: "🏟️" },
+    { href: "/dashboard/my-turfs/new", label: "Add New Turf", icon: "➕" },
+    {
+      href: "/dashboard/booking-requests",
+      label: "Booking Requests",
+      icon: "📥",
+    },
   ],
-  player: [
-    { key: "totalBookings", label: "Total Bookings", icon: "🎟️" },
-    { key: "upcomingBookings", label: "Upcoming Matches", icon: "📅" },
-    { key: "completedBookings", label: "Matches Played", icon: "⚽" },
-    { key: "totalSpent", label: "Total Spent", icon: "💰", money: true },
+  admin: [
+    { href: "/dashboard", label: "Overview", icon: "📊" },
+    { href: "/dashboard/users", label: "All Users", icon: "👥" },
+    { href: "/dashboard/all-bookings", label: "All Bookings", icon: "🎟️" },
+    { href: "/dashboard/payments", label: "Payments", icon: "💳" },
+    { href: "/dashboard/my-turfs", label: "All Turfs", icon: "🏟️" },
   ],
 };
 
-const BAR_COLORS = {
-  Pending: "bg-amber-400",
-  Approved: "bg-emerald-500",
-  Completed: "bg-blue-500",
-  Cancelled: "bg-red-400",
-};
-
-export default function DashboardOverviewPage() {
-  const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setData(await api("/api/dashboard/stats"));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export default function DashboardLayout({ children }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!loading && !user) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [loading, user, pathname, router]);
 
-  if (loading) return <LoadingState message="Loading your dashboard…" />;
-  if (error) return <ErrorState message={error} onRetry={load} />;
-  if (!data || !user) return null;
+  if (loading) return <LoadingState message="Checking your session…" />;
+  if (!user) return <LoadingState message="Redirecting to login…" />;
 
-  const cards = STAT_CARDS[user.role] || STAT_CARDS.player;
-  const maxChartValue = Math.max(1, ...data.chart.map((item) => item.value));
+  const menu = MENUS[user.role] || MENUS.player;
+  const initial = user.name ? user.name.trim().charAt(0).toUpperCase() : "T";
 
   return (
-    <div>
-      <h1 className="text-2xl font-extrabold text-gray-900">
-        Welcome, {user.name} 👋
-      </h1>
-      <p className="mt-1 text-sm capitalize text-gray-500">{user.role} dashboard overview</p>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.key} className="card p-5">
-            <p className="text-2xl">{card.icon}</p>
-            <p className="mt-2 text-2xl font-extrabold text-gray-900">
-              {card.money ? formatBDT(data.stats[card.key]) : data.stats[card.key] ?? 0}
-            </p>
-            <p className="text-sm text-gray-500">{card.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Simple CSS bar chart — no chart library needed */}
-      <div className="card mt-6 p-6">
-        <h2 className="font-bold text-gray-900">Bookings by status</h2>
-        <div className="mt-5 space-y-4">
-          {data.chart.map((item) => (
-            <div key={item.label} className="grid grid-cols-[90px_1fr_32px] items-center gap-3">
-              <span className="text-sm font-medium text-gray-600">{item.label}</span>
-              <div className="h-5 overflow-hidden rounded-full bg-gray-100">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${BAR_COLORS[item.label] || "bg-emerald-500"}`}
-                  style={{ width: `${(item.value / maxChartValue) * 100}%` }}
-                />
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <aside className="pitch-art h-fit rounded-[2rem] p-5 text-white shadow-xl lg:sticky lg:top-24">
+          <div className="relative">
+            <div className="flex items-center gap-3 border-b border-white/15 pb-5">
+              <span className="display flex h-12 w-12 shrink-0 rotate-[-3deg] items-center justify-center rounded-2xl bg-volt-400 text-xl text-ink-900">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-black text-white">{user.name}</p>
+                <p className="truncate text-xs text-cream-100/55">
+                  {user.email}
+                </p>
               </div>
-              <span className="text-right text-sm font-bold text-gray-900">{item.value}</span>
             </div>
-          ))}
-        </div>
+            <span className="sticker mt-4 bg-ember-500 text-white">
+              {user.role} dashboard
+            </span>
+            <nav className="mt-5 flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+              {menu.map((item) => {
+                const isActive =
+                  item.href === "/dashboard"
+                    ? pathname === "/dashboard"
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href + item.label}
+                    href={item.href}
+                    className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-bold transition ${
+                      isActive
+                        ? "bg-volt-400 text-ink-900 shadow-lg"
+                        : "text-cream-100/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {item.icon} {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <p className="mt-6 hidden border-t border-white/15 pt-4 text-xs leading-relaxed text-cream-100/45 lg:block">
+              Floodlights on. Your board, your numbers, your next match.
+            </p>
+          </div>
+        </aside>
+        <section className="min-w-0">{children}</section>
       </div>
     </div>
   );
