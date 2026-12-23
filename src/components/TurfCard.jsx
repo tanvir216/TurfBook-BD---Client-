@@ -2,13 +2,39 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatBDT } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { api, formatBDT } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/components/Toast";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=80";
 
-export default function TurfCard({ turf }) {
+export default function TurfCard({ turf, onSaveChange }) {
+  const { user, setUser } = useAuth();
+  const toast = useToast();
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+  const isSaved = Boolean(user?.savedTurfs?.includes(turf._id));
   const [imageSrc, setImageSrc] = useState(turf.image || FALLBACK_IMAGE);
+
+  async function toggleSave() {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent("/turfs")}`);
+      return;
+    }
+    setSaving(true);
+    try {
+      const data = await api(`/api/turfs/${turf._id}/save`, { method: "POST" });
+      setUser({ ...user, savedTurfs: data.savedTurfs });
+      toast.success(data.message);
+      if (onSaveChange) onSaveChange(turf._id, data.saved);
+    } catch (error) {
+      toast.error(error.message || "Could not save this turf");
+    } finally {
+      setSaving(false);
+    }
+  }
   const facilities = Array.isArray(turf.facilities)
     ? turf.facilities.slice(0, 3)
     : [];
@@ -29,6 +55,18 @@ export default function TurfCard({ turf }) {
         <span className="sticker absolute left-4 top-4 bg-volt-400 text-ink-900">
           {turf.sportType}
         </span>
+        <button
+          type="button"
+          onClick={toggleSave}
+          disabled={saving}
+          aria-label={isSaved ? "Remove from saved turfs" : "Save this turf"}
+          title={isSaved ? "Saved — click to remove" : "Save for later"}
+          className={`absolute right-4 top-14 flex h-10 w-10 items-center justify-center rounded-full text-lg shadow-lg transition hover:scale-110 disabled:opacity-60 ${
+            isSaved ? "bg-ember-500 text-white" : "bg-cream-50/95 text-ink-900"
+          }`}
+        >
+          {isSaved ? "♥" : "♡"}
+        </button>
         {turf.rating > 0 && (
           <span className="absolute right-4 top-4 rounded-full bg-cream-50/95 px-3 py-1 text-xs font-black text-ink-900">
             ★ {turf.rating.toFixed(1)}{" "}

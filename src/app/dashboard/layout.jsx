@@ -6,19 +6,23 @@ import { useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { LoadingState } from "@/components/States";
 
-// Each role sees its own menu. (This is only UX — the server's verifyRole
-// middleware is what actually protects each API.)
 const MENUS = {
   player: [
     { href: "/dashboard", label: "Overview", icon: "📊" },
     { href: "/dashboard/my-bookings", label: "My Bookings", icon: "🎟️" },
+    { href: "/dashboard/saved-turfs", label: "Saved Turfs", icon: "♥" },
     { href: "/turfs", label: "Find a Turf", icon: "🏟️" },
   ],
   owner: [
     { href: "/dashboard", label: "Overview", icon: "📊" },
     { href: "/dashboard/my-turfs", label: "My Turfs", icon: "🏟️" },
     { href: "/dashboard/my-turfs/new", label: "Add New Turf", icon: "➕" },
-    { href: "/dashboard/booking-requests", label: "Booking Requests", icon: "📥" },
+    {
+      href: "/dashboard/booking-requests",
+      label: "Booking Requests",
+      icon: "📥",
+    },
+    { href: "/dashboard/saved-turfs", label: "Saved Turfs", icon: "♥" },
   ],
   admin: [
     { href: "/dashboard", label: "Overview", icon: "📊" },
@@ -26,6 +30,7 @@ const MENUS = {
     { href: "/dashboard/all-bookings", label: "All Bookings", icon: "🎟️" },
     { href: "/dashboard/payments", label: "Payments", icon: "💳" },
     { href: "/dashboard/my-turfs", label: "All Turfs", icon: "🏟️" },
+    { href: "/dashboard/saved-turfs", label: "Saved Turfs", icon: "♥" },
   ],
 };
 
@@ -34,9 +39,6 @@ export default function DashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Private route guard (client-side). While the auth check is running we
-  // show a loading state, so reloading a dashboard page never breaks or
-  // flashes the login page. Guests are sent to login and back here after.
   useEffect(() => {
     if (!loading && !user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -47,35 +49,52 @@ export default function DashboardLayout({ children }) {
   if (!user) return <LoadingState message="Redirecting to login…" />;
 
   const menu = MENUS[user.role] || MENUS.player;
+  const initial = user.name ? user.name.trim().charAt(0).toUpperCase() : "T";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <aside className="card h-fit p-4 lg:sticky lg:top-24">
-          <div className="border-b border-gray-100 pb-4">
-            <p className="font-extrabold text-gray-900">{user.name}</p>
-            <p className="truncate text-xs text-gray-500">{user.email}</p>
-            <span className="mt-2 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold capitalize text-emerald-700">
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <aside className="pitch-art h-fit rounded-[2rem] p-5 text-white shadow-xl lg:sticky lg:top-24">
+          <div className="relative">
+            <div className="flex items-center gap-3 border-b border-white/15 pb-5">
+              <span className="display flex h-12 w-12 shrink-0 rotate-[-3deg] items-center justify-center rounded-2xl bg-volt-400 text-xl text-ink-900">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-black text-white">{user.name}</p>
+                <p className="truncate text-xs text-cream-100/55">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <span className="sticker mt-4 bg-ember-500 text-white">
               {user.role} dashboard
             </span>
+            <nav className="mt-5 flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+              {menu.map((item) => {
+                const isActive =
+                  item.href === "/dashboard"
+                    ? pathname === "/dashboard"
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href + item.label}
+                    href={item.href}
+                    className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-bold transition ${
+                      isActive
+                        ? "bg-volt-400 text-ink-900 shadow-lg"
+                        : "text-cream-100/75 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {item.icon} {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <p className="mt-6 hidden border-t border-white/15 pt-4 text-xs leading-relaxed text-cream-100/45 lg:block">
+              Floodlights on. Your board, your numbers, your next match.
+            </p>
           </div>
-          <nav className="mt-3 flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {menu.map((item) => {
-              const isActive =
-                item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href + item.label}
-                  href={item.href}
-                  className={`whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive ? "bg-emerald-600 text-white" : "text-gray-700 hover:bg-gray-100"
-                  }`}
-                >
-                  {item.icon} {item.label}
-                </Link>
-              );
-            })}
-          </nav>
         </aside>
         <section className="min-w-0">{children}</section>
       </div>
