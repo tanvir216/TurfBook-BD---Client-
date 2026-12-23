@@ -5,10 +5,6 @@ import { api } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
-// Holds the logged-in user for the whole app. On first load we ask the
-// server "who am I?" (GET /api/auth/me) — the JWT cookie answers for us.
-// `loading` stays true until that check finishes, so private pages show a
-// loading state instead of flashing the login page on reload.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,12 +12,19 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     api("/api/auth/me")
       .then((data) => setUser(data.user))
-      .catch(() => setUser(null))
+      .catch(() => {
+        window.localStorage.removeItem("turfbook_token");
+        setUser(null);
+      })
       .finally(() => setLoading(false));
   }, []);
 
   async function login(email, password) {
-    const data = await api("/api/auth/login", { method: "POST", body: { email, password } });
+    const data = await api("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+    });
+    if (data.token) window.localStorage.setItem("turfbook_token", data.token);
     setUser(data.user);
     return data.user;
   }
@@ -31,12 +34,17 @@ export function AuthProvider({ children }) {
       method: "POST",
       body: { name, email, password, role },
     });
+    if (data.token) window.localStorage.setItem("turfbook_token", data.token);
     setUser(data.user);
     return data.user;
   }
 
   async function googleLogin(credential, role) {
-    const data = await api("/api/auth/google", { method: "POST", body: { credential, role } });
+    const data = await api("/api/auth/google", {
+      method: "POST",
+      body: { credential, role },
+    });
+    if (data.token) window.localStorage.setItem("turfbook_token", data.token);
     setUser(data.user);
     return data.user;
   }
@@ -45,12 +53,15 @@ export function AuthProvider({ children }) {
     try {
       await api("/api/auth/logout", { method: "POST" });
     } finally {
+      window.localStorage.removeItem("turfbook_token");
       setUser(null);
     }
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout, setUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, googleLogin, logout, setUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
