@@ -2,17 +2,17 @@
 
 Frontend for **TurfBook BD**, a turf/court booking platform for Dhaka. Players find turfs by area, sport and price, book an hourly slot, and pay online. Turf owners list their turfs and approve booking requests. An admin manages users, bookings and payments.
 
-- **Live client:** `https://YOUR-CLIENT.vercel.app` *(replace after deployment)*
-- **Live API:** `https://YOUR-SERVER.vercel.app` *(replace after deployment)*
-- **Server repo:** `https://github.com/tanvir216/turfbook-server` *(replace with your repo link)*
+- **Live client:** https://turf-book-bd-client.vercel.app
+- **Live API:** https://turf-book-bd-server.vercel.app
+- **Server repo:** https://github.com/tanvir216/TurfBook-BD---Server-
 
 ## Roles
 
-| Role | Dashboard |
-| --- | --- |
-| **Player** | Overview stats, My Bookings (history with payment status, pay/cancel/delete) |
-| **Owner** | Overview stats, My Turfs (add/edit/delete), Booking Requests (approve/decline/complete) |
-| **Admin** | Overview stats, All Users (change role, block/unblock), All Bookings, Payments, All Turfs |
+| Role       | Dashboard                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| **Player** | Overview stats, My Bookings (history with payment status, pay/cancel/delete)              |
+| **Owner**  | Overview stats, My Turfs (add/edit/delete), Booking Requests (approve/decline/complete)   |
+| **Admin**  | Overview stats, All Users (change role, block/unblock), All Bookings, Payments, All Turfs |
 
 ## Features
 
@@ -24,6 +24,7 @@ Frontend for **TurfBook BD**, a turf/court booking platform for Dhaka. Players f
 - Stripe Checkout (sandbox) payment flow with server-side verification on the success page
 - Role-based dashboards with stat cards and a bookings-by-status bar chart
 - Responsive design (mobile, tablet, desktop) with loading, empty and error states on every page
+- Save favourite turfs with the heart button and find them later under Dashboard → Saved Turfs
 - Toast feedback and confirmation before delete/cancel actions
 
 ## Tech stack
@@ -32,7 +33,7 @@ Next.js (App Router), React, Tailwind CSS. Plain `fetch` with `credentials: "inc
 
 ## Where the token is stored, and why
 
-The JWT lives in an **httpOnly cookie** set by the server. The client never reads or stores the token in JavaScript, so page scripts (including any injected XSS payload) cannot steal it — unlike `localStorage`. On page load the client asks the server `GET /api/auth/me` to learn who is logged in, and every API call sends the cookie via `credentials: "include"`. Private pages show a loading state while that check runs, so reloading a dashboard page never breaks or flashes the login page.
+The server sets the JWT in an **httpOnly cookie** and also returns it in the login response. Because the client and server live on different Vercel domains, some browsers block the cross-site cookie, so the client also keeps the token in `localStorage` and sends it as an `Authorization: Bearer` header; the server middleware accepts either. On page load the client asks the server `GET /api/auth/me` to learn who is logged in. Private pages show a loading state while that check runs, so reloading a dashboard page never breaks or flashes the login page.
 
 ## Design decision: slot picker with disabled booked hours
 
@@ -40,19 +41,20 @@ On the turf details page, choosing a date calls `GET /api/turfs/:id/availability
 
 ## Test logins (after running the server seed)
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@turfbook.test` | `Admin@123` |
-| Owner | `owner@turfbook.test` | `Owner@123` |
+| Role   | Email                  | Password     |
+| ------ | ---------------------- | ------------ |
+| Admin  | `admin@turfbook.test`  | `Admin@123`  |
+| Owner  | `owner@turfbook.test`  | `Owner@123`  |
 | Player | `player@turfbook.test` | `Player@123` |
 
 ## Environment variables
 
 Copy `.env.example` to `.env.local` and fill in your own values. Never commit `.env.local`.
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Backend API base URL (local: `http://localhost:5000`, production: your server URL) |
+| Variable                       | Purpose                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | Backend API base URL (local: `http://localhost:5000`, production: your server URL)                                |
+| `NEXT_PUBLIC_IMGBB_API_KEY`    | imgbb API key for turf image upload (owner add/edit turf form)                                                    |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth Web client ID (same value as the server's `GOOGLE_CLIENT_ID`); leave empty to hide the Google button |
 
 ## Run locally
