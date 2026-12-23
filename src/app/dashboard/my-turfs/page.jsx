@@ -32,7 +32,8 @@ export default function MyTurfsPage() {
   }, [load]);
 
   async function deleteTurf(turf) {
-    if (!window.confirm(`Delete "${turf.name}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${turf.name}"? This cannot be undone.`))
+      return;
     try {
       await api(`/api/turfs/${turf._id}`, { method: "DELETE" });
       toast.success("Turf deleted");
@@ -52,9 +53,13 @@ export default function MyTurfsPage() {
           <h1 className="text-2xl font-extrabold text-gray-900">
             {user?.role === "admin" ? "All Turfs" : "My Turfs"}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">{turfs.length} turf{turfs.length === 1 ? "" : "s"} listed</p>
+          <p className="mt-1 text-sm text-gray-500">
+            {turfs.length} turf{turfs.length === 1 ? "" : "s"} listed
+          </p>
         </div>
-        <Link href="/dashboard/my-turfs/new" className="btn-primary">➕ Add New Turf</Link>
+        <Link href="/dashboard/my-turfs/new" className="btn-primary">
+          ➕ Add New Turf
+        </Link>
       </div>
 
       <div className="mt-6">
@@ -62,18 +67,32 @@ export default function MyTurfsPage() {
           <EmptyState
             title="No turfs yet"
             message="You have not listed any turf yet. Add your first turf so players can start booking."
-            action={<Link href="/dashboard/my-turfs/new" className="btn-primary">Add Your First Turf</Link>}
+            action={
+              <Link href="/dashboard/my-turfs/new" className="btn-primary">
+                Add Your First Turf
+              </Link>
+            }
           />
         ) : (
           <div className="space-y-4">
             {turfs.map((turf) => (
-              <article key={turf._id} className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+              <article
+                key={turf._id}
+                className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
+              >
                 <img
-                  src={turf.image || "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=400&q=80"}
+                  src={
+                    turf.image ||
+                    "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=400&q=80"
+                  }
                   alt={turf.name}
                   className="h-24 w-full rounded-xl object-cover sm:w-36"
-                  onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=400&q=80"; }}
+                  onError={(e) => {
+                    if (e.currentTarget.dataset.fallback) return;
+                    e.currentTarget.dataset.fallback = "1";
+                    e.currentTarget.src =
+                      "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=400&q=80";
+                  }}
                 />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-bold text-gray-900">{turf.name}</h3>
@@ -81,14 +100,37 @@ export default function MyTurfsPage() {
                     {turf.area} · {turf.sportType} · {turf.surface}
                   </p>
                   <p className="mt-1 font-bold text-emerald-700">
-                    {formatBDT(turf.pricePerHour)}<span className="text-sm font-medium text-gray-500"> /hour</span>
-                    {turf.rating > 0 && <span className="ml-2 text-sm text-amber-600">★ {turf.rating.toFixed(1)}</span>}
+                    {formatBDT(turf.pricePerHour)}
+                    <span className="text-sm font-medium text-gray-500">
+                      {" "}
+                      /hour
+                    </span>
+                    {turf.rating > 0 && (
+                      <span className="ml-2 text-sm text-amber-600">
+                        ★ {turf.rating.toFixed(1)}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={`/turfs/${turf._id}`} className="btn-secondary !px-4 !py-2">View</Link>
-                  <Link href={`/dashboard/my-turfs/${turf._id}/edit`} className="btn-primary !px-4 !py-2">Edit</Link>
-                  <button onClick={() => deleteTurf(turf)} className="btn-danger">Delete</button>
+                  <Link
+                    href={`/turfs/${turf._id}`}
+                    className="btn-secondary !px-4 !py-2"
+                  >
+                    View
+                  </Link>
+                  <Link
+                    href={`/dashboard/my-turfs/${turf._id}/edit`}
+                    className="btn-primary !px-4 !py-2"
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    onClick={() => deleteTurf(turf)}
+                    className="btn-danger"
+                  >
+                    Delete
+                  </button>
                 </div>
               </article>
             ))}
