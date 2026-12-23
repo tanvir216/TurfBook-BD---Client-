@@ -71,9 +71,13 @@ export default function Navbar() {
             <span className="text-sm text-cream-100/50">Loading…</span>
           ) : user ? (
             <>
-              <span className="max-w-44 truncate rounded-full border border-volt-400/40 bg-volt-400/10 px-3 py-1.5 text-xs font-bold capitalize text-volt-300">
+              <Link
+                href="/dashboard"
+                title="Go to my account"
+                className="max-w-44 truncate rounded-full border border-volt-400/40 bg-volt-400/10 px-3 py-1.5 text-xs font-bold capitalize text-volt-300 transition hover:border-volt-400 hover:bg-volt-400 hover:text-ink-900"
+              >
                 {user.name} · {user.role}
-              </span>
+              </Link>
               <button
                 onClick={handleLogout}
                 className="rounded-full border border-white/25 px-4 py-2 text-sm font-bold text-white transition hover:border-ember-400 hover:text-ember-400"
@@ -137,7 +141,14 @@ export default function Navbar() {
                   className={linkClass("/dashboard")}
                   onClick={() => setMenuOpen(false)}
                 >
-                  Dashboard ({user.role})
+                  {user.name} · {user.role}
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className={linkClass("/dashboard")}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Dashboard
                 </Link>
                 <button
                   onClick={handleLogout}
