@@ -152,15 +152,6 @@ function LoginContent() {
               Create an account
             </Link>
           </p>
-
-          <div className="mt-7 rounded-3xl bg-ink-900 px-5 py-4 text-xs leading-relaxed text-cream-100/75">
-            <p className="font-extrabold uppercase tracking-widest text-volt-300">
-              Demo accounts · after seed
-            </p>
-            <p className="mt-2">Player: player@turfbook.test / Player@123</p>
-            <p>Owner: owner@turfbook.test / Owner@123</p>
-            <p>Admin: admin@turfbook.test / Admin@123</p>
-          </div>
         </div>
       </div>
     </div>
